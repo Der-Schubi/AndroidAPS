@@ -81,6 +81,13 @@ enum class BooleanKey(
         KeysStrings.pref_summary_alert_cards_in_notification_bar, platforms = AppPlatform.ANDROID_ONLY
     ),
 
+    // Android only: it decides whether the ongoing notification is an Android live update. iOS has no
+    // such notification, so the switch would do nothing there.
+    LiveUpdateLockScreenOnly(
+        "live_update_lock_screen_only", false, KeysStrings.pref_title_live_update_lock_screen_only, KeysStrings.pref_summary_live_update_lock_screen_only,
+        platforms = AppPlatform.ANDROID_ONLY
+    ),
+
     // Android only: the status bar icon of the ongoing notification. Independent of the live update.
     StatusBarBgIcon(
         "status_bar_bg_icon", false, KeysStrings.pref_title_status_bar_bg_icon, KeysStrings.pref_summary_status_bar_bg_icon,
