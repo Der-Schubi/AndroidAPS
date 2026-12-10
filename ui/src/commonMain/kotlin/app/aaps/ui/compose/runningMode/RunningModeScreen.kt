@@ -289,8 +289,8 @@ private fun PumpDisconnectSection(
     val duration15mText = stringResource(UiStrings.duration15m)
     val duration30mText = stringResource(UiStrings.duration30m)
     val duration1hText = stringResource(UiStrings.duration1h)
-    val duration2hText = stringResource(UiStrings.duration2h)
     val duration3hText = stringResource(UiStrings.duration3h)
+    val duration6hText = stringResource(UiStrings.duration6h)
 
     // While disconnected both rows are shown: Reconnect, and the durations to extend the disconnect.
     // A duration picked while disconnected starts a new disconnect from now.
@@ -308,8 +308,8 @@ private fun PumpDisconnectSection(
                 (15 to duration15mText).takeIf { tempDurationStep15mAllowed },
                 (30 to duration30mText).takeIf { tempDurationStep30mAllowed },
                 60 to duration1hText,
-                120 to duration2hText,
-                180 to duration3hText
+                180 to duration3hText,
+                360 to duration6hText
             )
             ModeButtonGrid(
                 durations.map { (minutes, label) ->
