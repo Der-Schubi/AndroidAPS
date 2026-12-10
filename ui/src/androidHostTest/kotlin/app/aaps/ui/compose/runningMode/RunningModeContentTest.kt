@@ -90,14 +90,14 @@ class RunningModeContentTest {
             }
         }
         val app = RuntimeEnvironment.getApplication()
-        // "2 hours" is in both sections: suspend first, then disconnect
-        compose.onAllNodesWithText(app.getString(R.string.duration2h))[0].performClick()
-        compose.onAllNodesWithText(app.getString(R.string.duration2h))[1].performClick()
+        // "3 hours" is in both sections: suspend first, then disconnect
+        compose.onAllNodesWithText(app.getString(R.string.duration3h))[0].performClick()
+        compose.onAllNodesWithText(app.getString(R.string.duration3h))[1].performClick()
         compose.onAllNodesWithText(app.getString(R.string.duration15m))[0].performClick()
 
         assertThat(actions).containsExactly(
-            PendingRunningModeAction(RM.Mode.SUSPENDED_BY_USER, Action.SUSPEND, 120),
-            PendingRunningModeAction(RM.Mode.DISCONNECTED_PUMP, Action.DISCONNECT, 120),
+            PendingRunningModeAction(RM.Mode.SUSPENDED_BY_USER, Action.SUSPEND, 180),
+            PendingRunningModeAction(RM.Mode.DISCONNECTED_PUMP, Action.DISCONNECT, 180),
             PendingRunningModeAction(RM.Mode.DISCONNECTED_PUMP, Action.DISCONNECT, 15)
         ).inOrder()
     }
