@@ -246,7 +246,7 @@ fun MainScreen(
             // The content takes every touch: a layer over it that only woke the bars ate the first touch,
             // so a swipe on the graphs did not scroll them.
             var overviewStacked by remember { mutableStateOf(false) }
-            var topBarHidden by remember { mutableStateOf(false) }
+            var topBarHidden by rememberSaveable { mutableStateOf(false) }
             var topBarPeekDone by rememberSaveable { mutableStateOf(false) }
             val searchActive by rememberUpdatedState(searchUiState.isSearchActive)
             val inPreviewMode by rememberUpdatedState(previewMode)
@@ -269,7 +269,6 @@ fun MainScreen(
                         if (inPreviewMode) {
                             if (pushUp) chromeVisible = false else if (pullDown) chromeVisible = true
                         } else {
-                            if (pushUp) topBarHidden = true else if (pullDown) topBarHidden = false
                         }
                         return Offset.Zero
                     }
@@ -292,6 +291,12 @@ fun MainScreen(
                     // through the bars needs longer than 3 s before they hide again.
                     delay(accessibilityManager?.calculateRecommendedTimeoutMillis(AUTO_HIDE_DELAY_MS, containsIcons = true, containsControls = true) ?: AUTO_HIDE_DELAY_MS)
                     chromeVisible = false
+                }
+            }
+            LaunchedEffect(topBarHidden, drawerOpen, searchUiState.isSearchActive) {
+                if (!topBarHidden && topBarPeekDone && !drawerOpen && !searchUiState.isSearchActive) {
+                    delay(TOP_BAR_SHOW_MS)
+                    topBarHidden = true
                 }
             }
 
@@ -430,11 +435,7 @@ fun MainScreen(
                         compactTopBar = if (!topBarShown) {
                             CompactTopBar(
                                 onMenuClick = {
-                                    scope.launch {
-                                        drawerState.open()
-                                        if (inPreviewMode) chromeVisible = true else topBarHidden = false
-                                        onMenuClick()
-                                    }
+                                    if (inPreviewMode) chromeVisible = true else topBarHidden = false
                                 },
                                 onSettingsClick = { onNavigate(NavigationRequest.Element(ElementType.SETTINGS)) }
                             )
@@ -719,6 +720,9 @@ private const val AUTO_HIDE_DELAY_MS = 3000L
 
 /** How long the top bar shows at the start of the app before it hides, see topBarHidden. */
 private const val TOP_BAR_PEEK_MS = 1500L
+
+/** How long the top bar shows after a tap on the arrow button. */
+private const val TOP_BAR_SHOW_MS = 15_000L
 
 /** A scroll step smaller than this does not switch the top bar, so a jitter does not flicker it. */
 private const val TOP_BAR_SCROLL_THRESHOLD_PX = 4f
