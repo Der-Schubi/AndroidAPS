@@ -11,9 +11,13 @@ Layout on the 450 px face, from the design that was agreed:
 - one line under them that says what the loop does with insulin (InsulinNowComplication), or why it does not,
 - two optional slots, one on each side of the circle: the reservoir and the phone battery by default.
 
-In ambient mode the picture is hidden (the wear app does not run then, so its age would stop). In its place the
-reading is shown as text, whose age the watch counts, inside the same ring as a picture without text: the ring,
-the trend mark, the running-mode arrow and the SMB mark (GlucoseCircleAmbientComplication sends both). IOB, COB and the insulin-now line stay, each unless the
+The age of the reading ("3m ago") is not in the picture: the face writes it under the reading, from a count the
+watch keeps, in both modes. So it is right at the moment the watch wakes; an age in the picture was as old as the
+picture, because the wear app does not run while the watch sleeps.
+
+In ambient mode the picture is hidden. In its place the reading is shown as text, in white, inside the same ring
+as a picture: the ring, the trend mark, the running-mode arrow, the SMB mark and the delta
+(GlucoseCircleAmbientComplication sends them, and the age). IOB, COB and the insulin-now line stay, each unless the
 wearer switched it off in the watch face editor (AOD_IOB_COB, AOD_INSULIN_NOW). The side slots go.
 """
 import math
@@ -29,7 +33,17 @@ SX, SY = CX - CIRCLE // 2, CY - CIRCLE // 2
 AMBIENT_RING_ALPHA = 200
 # The reading the face writes inside the ring in ambient mode: the font size for a short reading and for a longer
 # one, and the middle of its line from the top of the circle slot. OverviewFace in the wear app has the same numbers.
-READING_SHORT_MAX, READING_SHORT_SIZE, READING_LONG_SIZE, READING_MIDDLE_Y = 3, 70, 62, 119
+# The middle is where the picture has the reading while the watch is awake, and the sizes are the picture's: its
+# reading is 50 overview dp (87 px here), and a reading of four signs, as 10.4, shrinks to about 75 px to stay
+# clear of the ring.
+READING_SHORT_MAX, READING_SHORT_SIZE, READING_LONG_SIZE, READING_MIDDLE_Y = 3, 87, 75, 127
+# Half the height of the reading's line, for a font size
+READING_HALF = lambda size: round(size * 0.59)
+# The age of the reading, written by the face in both modes: the third line of the circle, under the reading. The
+# picture keeps this room free (GlucoseCircleRenderer.drawTexts): its lines are 17 overview dp, and one dp is
+# CIRCLE / 150 px. The colour is the renderer's MUTED.
+AGE_Y, AGE_H, AGE_SIZE = 171, 34, 29
+AGE_COLOR = "#ffcac4d0"
 
 # The tap area over the running-mode arrow and the SMB mark, on the left of the ring (140° to 215° at 59 units)
 MODE_X, MODE_Y, MODE_W, MODE_H = 104, 122, 58, 152
@@ -386,16 +400,15 @@ def face():
             <Complication type="EMPTY" />
         </ComplicationSlot>
 
-        <!-- The ambient reading. Invisible while awake, but it gets the taps on the circle. -->
+        <!-- The age of the reading in both modes, and the ambient reading with its ring. It also gets the taps on
+             the circle. After the circle picture, so the age is drawn over it. -->
         <ComplicationSlot
             name="GlucoseCircleAmbient"
             slotId="1"
             displayName="Glucose circle always-on"
             isCustomizable="FALSE"
             supportedTypes="LONG_TEXT EMPTY"
-            alpha="0"
             x="{SX}" y="{SY}" width="{CIRCLE}" height="{CIRCLE}">
-            <Variant mode="AMBIENT" target="alpha" value="255" />
             <DefaultProviderPolicy
                 primaryProvider="{PROVIDER}circle.GlucoseCircleAmbientComplication"
                 primaryProviderType="LONG_TEXT"
@@ -403,18 +416,22 @@ def face():
                 defaultSystemProviderType="EMPTY" />
             <BoundingOval x="0" y="0" width="{CIRCLE}" height="{CIRCLE}" />
             <Complication type="LONG_TEXT">
-                <!-- The ring of the circle as a picture with no text: the same ring, trend mark, running-mode arrow
-                     and SMB mark as while awake. It comes with the reading, as the complication's small image.
-                     A long text, not a short one: Watch Face Format gives a face the small image of a long text,
-                     and of a short text only a one-colour icon. The icon is named here too: a Galaxy Watch5 drew
-                     the small image only in the build that had both, and it draws the picture, not the icon. -->
+                <!-- Only in ambient mode: the ring and the reading. -->
+                <Group name="ambientCircle" x="0" y="0" width="{CIRCLE}" height="{CIRCLE}" alpha="0">
+                <Variant mode="AMBIENT" target="alpha" value="255" />
+                <!-- The ring of the circle as a picture without the reading: the same ring, trend mark, running-mode
+                     arrow, SMB mark and delta as while awake. It comes with the reading, as the complication's small
+                     image. A long text, not a short one: Watch Face Format gives a face the small image of a long
+                     text, and of a short text only a one-colour icon. The icon is named here too: a Galaxy Watch5
+                     drew the small image only in the build that had both, and it draws the picture, not the icon. -->
                 <PartImage x="0" y="0" width="{CIRCLE}" height="{CIRCLE}" tintColor="{TEXT_AMBIENT}">
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                 </PartImage>
                 <PartImage x="0" y="0" width="{CIRCLE}" height="{CIRCLE}" alpha="{AMBIENT_RING_ALPHA}">
                     <Image resource="[COMPLICATION.SMALL_IMAGE]" />
                 </PartImage>
-                <!-- A short reading (6.6, 120) larger; a long one (10.6) at the size that still fits the ring. The
+                <!-- A short reading (6.6, 120) as large as in the awake picture; a long one (10.6) at the size
+                     the picture shrinks it to, so it still fits the ring. The
                      wear app draws the line through an old reading into the ring picture, at this place and for
                      these sizes: OverviewFace in the wear app has the same numbers. -->
                 <Condition>
@@ -422,13 +439,22 @@ def face():
                         <Expression name="shortReading"><![CDATA[textLength([COMPLICATION.TEXT]) <= {READING_SHORT_MAX}]]></Expression>
                     </Expressions>
                     <Compare expression="shortReading">
-{text(25, READING_MIDDLE_Y - 41, CIRCLE - 50, 82, READING_SHORT_SIZE, TEXT, "[COMPLICATION.TEXT]", weight="BOLD")}
+{text(25, READING_MIDDLE_Y - READING_HALF(READING_SHORT_SIZE), CIRCLE - 50, 2 * READING_HALF(READING_SHORT_SIZE), READING_SHORT_SIZE, TEXT, "[COMPLICATION.TEXT]", weight="BOLD")}
                     </Compare>
                     <Default>
-{text(30, READING_MIDDLE_Y - 37, CIRCLE - 60, 76, READING_LONG_SIZE, TEXT, "[COMPLICATION.TEXT]", weight="BOLD")}
+{text(30, READING_MIDDLE_Y - READING_HALF(READING_LONG_SIZE), CIRCLE - 60, 2 * READING_HALF(READING_LONG_SIZE), READING_LONG_SIZE, TEXT, "[COMPLICATION.TEXT]", weight="BOLD")}
                     </Default>
                 </Condition>
-{text(40, 160, CIRCLE - 80, 34, 26, TEXT_AMBIENT, "[COMPLICATION.TITLE]")}
+                </Group>
+                <!-- In both modes: the age of the reading, as the watch counts it. Not before the first reading. -->
+                <Condition>
+                    <Expressions>
+                        <Expression name="hasAge"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="hasAge">
+{text(40, AGE_Y, CIRCLE - 80, AGE_H, AGE_SIZE, AGE_COLOR, "[COMPLICATION.TITLE]")}
+                    </Compare>
+                </Condition>
             </Complication>
             <Complication type="EMPTY" />
         </ComplicationSlot>
