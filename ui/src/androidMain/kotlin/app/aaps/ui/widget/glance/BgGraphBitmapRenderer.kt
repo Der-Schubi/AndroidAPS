@@ -48,10 +48,14 @@ data class BgGraphColors(
  * Minimal Canvas BG-graph renderer producing a transparent bitmap.
  * Draws only bucketed BG dots colored by [BgRange]. A value that fills a gap between readings
  * ([BgDataPoint.filledGap]) is a ring of the same size and color, as in the overview graph.
+ *
+ * A dot has the same size as in the overview graph, but it is made smaller when the widget is
+ * too narrow for it, so that two dots next to each other do not overlap.
  */
 class BgGraphBitmapRenderer {
 
-    fun render(widthPx: Int, heightPx: Int, input: BgGraphInput, colors: BgGraphColors): Bitmap {
+    /** [density] is the screen density (pixels for each dp), used to give the dots a size in dp. */
+    fun render(widthPx: Int, heightPx: Int, density: Float, input: BgGraphInput, colors: BgGraphColors): Bitmap {
         val bitmap = Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
@@ -65,6 +69,13 @@ class BgGraphBitmapRenderer {
         val xSpan = (input.toTimeMs - input.fromTimeMs).coerceAtLeast(1L).toFloat()
         val ySpan = (input.yMaxUserUnits - input.yMinUserUnits).coerceAtLeast(0.001).toFloat()
 
+        // The x distance between two 5-minute points. The dot must be smaller than that, or the dots overlap.
+        val pointSpacingPx = BUCKET_MS / xSpan * (right - left)
+        val radiusPx = minOf(BG_RADIUS_DP * density, pointSpacingPx * MAX_RADIUS_TO_SPACING)
+            .coerceAtLeast(MIN_RADIUS_DP * density)
+        // Not wider than the radius, or a small ring would become a filled dot
+        val ringWidthPx = minOf(RING_WIDTH_DP * density, radiusPx)
+
         val dot = Paint().apply {
             isAntiAlias = true
             style = Paint.Style.FILL
@@ -72,7 +83,7 @@ class BgGraphBitmapRenderer {
         val ring = Paint().apply {
             isAntiAlias = true
             style = Paint.Style.STROKE
-            strokeWidth = RING_WIDTH_PX
+            strokeWidth = ringWidthPx
         }
 
         for (p in input.bucketed) {
@@ -82,8 +93,8 @@ class BgGraphBitmapRenderer {
             val y = bottom - ((p.value - input.yMinUserUnits).toFloat() / ySpan) * (bottom - top)
             val color = colorForRange(p.range, colors)
             // The stroke is centred on the radius: draw it half its width inside, so the ring is as big as a dot
-            if (p.filledGap) canvas.drawCircle(x, y, BG_RADIUS_PX - RING_WIDTH_PX / 2, ring.apply { this.color = color })
-            else canvas.drawCircle(x, y, BG_RADIUS_PX, dot.apply { this.color = color })
+            if (p.filledGap) canvas.drawCircle(x, y, radiusPx - ringWidthPx / 2, ring.apply { this.color = color })
+            else canvas.drawCircle(x, y, radiusPx, dot.apply { this.color = color })
         }
 
         return bitmap
@@ -98,7 +109,20 @@ class BgGraphBitmapRenderer {
     companion object {
 
         private const val PADDING_PX = 4
-        private const val BG_RADIUS_PX = 6.0f
-        private const val RING_WIDTH_PX = 2.0f
+
+        /** Radius of a dot, 5 dp across, the same as the dots in the overview graph. */
+        private const val BG_RADIUS_DP = 2.5f
+
+        /** Smallest radius, so that a very narrow widget still shows the dots. */
+        private const val MIN_RADIUS_DP = 1.0f
+
+        /** Largest radius as a part of the distance between two points; below 0.5 the dots do not touch. */
+        private const val MAX_RADIUS_TO_SPACING = 0.45f
+
+        /** Line width of the ring for a value that fills a gap, the same as in the overview graph. */
+        private const val RING_WIDTH_DP = 1.5f
+
+        /** Distance in time between two bucketed points. */
+        private const val BUCKET_MS = 5 * 60 * 1000f
     }
 }
