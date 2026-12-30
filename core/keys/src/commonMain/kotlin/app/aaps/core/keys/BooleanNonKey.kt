@@ -28,6 +28,8 @@ enum class BooleanNonKey(
     // Wizard toggle states (persisted across restarts, not user-facing preferences)
     WizardIncludeCob("wizard_include_cob", false),
     WizardIncludeTrend("wizard_include_trend_bg", false),
+    WizardIncludeBg("wizard_include_bg", true),
+    WizardIncludeIob("wizard_include_iob", true),
 
     // Export destination settings (managed by ExportOptionsDialog, no preferences UI)
     ExportAllCloudEnabled("export_all_cloud_enabled", false),

@@ -189,6 +189,9 @@ class WizardDialogViewModel(
         // Load saved preferences
         val useTrend = preferences.get(BooleanNonKey.WizardIncludeTrend)
         val useCOB = preferences.get(BooleanNonKey.WizardIncludeCob)
+        val useBg = preferences.get(BooleanNonKey.WizardIncludeBg)
+        // COB requires IOB
+        val useIOB = preferences.get(BooleanNonKey.WizardIncludeIob) || useCOB
         val showNotes = preferences.get(BooleanKey.OverviewShowNotesInDialogs)
         val useBolusAdvisor = preferences.get(BooleanKey.OverviewUseBolusAdvisor)
 
@@ -225,10 +228,11 @@ class WizardDialogViewModel(
                 notes = initialNotes ?: "",
                 selectedProfileIndex = 0,
                 // Toggles
-                useBg = true,
-                useTT = true,
+                useBg = useBg,
+                // TT depends on BG being checked
+                useTT = useBg,
                 useTrend = useTrend,
-                useIOB = true,
+                useIOB = useIOB,
                 useCOB = useCOB,
                 alarmChecked = false,
                 calculationExpanded = false,
@@ -335,6 +339,7 @@ class WizardDialogViewModel(
                 useTT = if (!checked) false else it.useTT
             )
         }
+        savePreferences()
         recalculate()
     }
 
@@ -578,6 +583,8 @@ class WizardDialogViewModel(
         val state = uiState.value
         preferences.put(BooleanNonKey.WizardIncludeCob, state.useCOB)
         preferences.put(BooleanNonKey.WizardIncludeTrend, state.useTrend)
+        preferences.put(BooleanNonKey.WizardIncludeBg, state.useBg)
+        preferences.put(BooleanNonKey.WizardIncludeIob, state.useIOB)
     }
 
     /**

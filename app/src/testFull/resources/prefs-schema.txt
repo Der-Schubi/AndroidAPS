@@ -540,7 +540,9 @@ wearwizard_iob|BooleanKey|true
 wearwizard_trend|BooleanKey|true
 wearwizard_tt|BooleanKey|true
 widget_use_black_%d|BooleanComposedKey|true
+wizard_include_bg|BooleanNonKey|true
 wizard_include_cob|BooleanNonKey|true
+wizard_include_iob|BooleanNonKey|true
 wizard_include_trend_bg|BooleanNonKey|true
 xdrip_bolus_calculator_result_last_synced_id|XdripLongKey|false
 xdrip_bolus_last_synced_id|XdripLongKey|false
