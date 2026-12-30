@@ -60,10 +60,10 @@ internal class FoodExtensionTest {
             category = "fruit",
             subCategory = "green",
             portion = 100.0,
-            carbs = 14,
-            fat = 1,
-            protein = 2,
-            energy = 300,
+            carbs = 14.0,
+            fat = 1.0,
+            protein = 2.0,
+            energy = 300.0,
             unit = "g",
             gi = 38
         )
@@ -119,10 +119,10 @@ internal class FoodExtensionTest {
         assertEquals("fruit", back.category)
         assertEquals("green", back.subCategory)
         assertEquals(100.0, back.portion)
-        assertEquals(14, back.carbs)
-        assertEquals(1, back.fat)
-        assertEquals(2, back.protein)
-        assertEquals(300, back.energy)
+        assertEquals(14.0, back.carbs)
+        assertEquals(1.0, back.fat)
+        assertEquals(2.0, back.protein)
+        assertEquals(300.0, back.energy)
         assertEquals("g", back.unit)
         assertEquals(38, back.gi)
 
@@ -133,6 +133,20 @@ internal class FoodExtensionTest {
         assertEquals(31L, back.interfaceIDs.pumpId)
         assertEquals(32L, back.interfaceIDs.startId)
         assertEquals(33L, back.interfaceIDs.endId)
+    }
+
+    @Test
+    fun decimalValuesFromDatabaseAreRounded() {
+        val entity = sampleEntity().copy(carbs = 14.8, fat = 1.2, protein = 2.5, energy = 299.6, barcode = "3017620422003", note = "test")
+        val domain = entity.fromDb()
+
+        assertEquals(15, domain.carbs)
+        assertEquals(1, domain.fat)
+        assertEquals(3, domain.protein)
+        assertEquals(300, domain.energy)
+        // The new columns are not in FD yet, so they are written as null.
+        assertNull(domain.toDb().barcode)
+        assertNull(domain.toDb().note)
     }
 
     @Test
