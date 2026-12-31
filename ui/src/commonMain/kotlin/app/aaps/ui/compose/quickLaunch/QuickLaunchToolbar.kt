@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -34,7 +33,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.ui.CoreUiStrings
-import app.aaps.core.ui.compose.AapsFloatingToolbar
 import app.aaps.core.ui.compose.AapsTheme
 import app.aaps.core.ui.compose.icons.IcBolus
 import app.aaps.core.ui.compose.icons.IcCarbs
@@ -54,9 +52,9 @@ data class ResolvedQuickLaunchItem(
 )
 
 /**
- * Floating pill-shaped toolbar for quick actions.
- * Displayed as an overlay at the bottom of the overview screen.
- * When items exceed available width, extra items go into an overflow dropdown menu.
+ * The quick launch items, in the middle of the bar at the bottom of the main screen.
+ * The row is centered in the width it is given. When the items do not fit, the extra items go into
+ * an overflow dropdown menu. The config button is never moved there: it always stays at the end.
  * Long-press any icon to see a tooltip with label and description.
  */
 @Composable
@@ -67,23 +65,27 @@ fun QuickLaunchToolbar(
 ) {
     if (items.isEmpty()) return
 
-    AapsFloatingToolbar(modifier = modifier.padding(horizontal = 16.dp)) {
-        // The toolbar's padding is already taken off this width
-        BoxWithConstraints(Modifier.height(48.dp)) {
-            val itemSizePx = with(LocalDensity.current) { 48.dp.toPx() }
-            val maxItems = (constraints.maxWidth / itemSizePx).toInt().coerceAtLeast(1)
+    BoxWithConstraints(modifier.height(48.dp), contentAlignment = Alignment.Center) {
+        val itemSizePx = with(LocalDensity.current) { 48.dp.toPx() }
+        // The config button never goes into the overflow menu: it always keeps its own slot at the end
+        val configItem = items.lastOrNull { it.action == QuickLaunchAction.QuickLaunchConfig }
+        val otherItems = items.filter { it.action != QuickLaunchAction.QuickLaunchConfig }
+        val reserved = if (configItem != null) 1 else 0
+        val maxItems = ((constraints.maxWidth / itemSizePx).toInt() - reserved).coerceAtLeast(1)
 
-            val needsOverflow = items.size > maxItems
-            val visibleItems = if (needsOverflow) items.take((maxItems - 1).coerceAtLeast(0)) else items
-            val overflowItems = if (needsOverflow) items.drop((maxItems - 1).coerceAtLeast(0)) else emptyList()
+        val needsOverflow = otherItems.size > maxItems
+        val visibleItems = if (needsOverflow) otherItems.take((maxItems - 1).coerceAtLeast(0)) else otherItems
+        val overflowItems = if (needsOverflow) otherItems.drop((maxItems - 1).coerceAtLeast(0)) else emptyList()
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                visibleItems.forEach { item ->
-                    ToolbarIconButton(item, onActionClick)
-                }
-                if (needsOverflow) {
-                    OverflowMenuButton(overflowItems, onActionClick)
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            visibleItems.forEach { item ->
+                ToolbarIconButton(item, onActionClick)
+            }
+            if (needsOverflow) {
+                OverflowMenuButton(overflowItems, onActionClick)
+            }
+            if (configItem != null) {
+                ToolbarIconButton(configItem, onActionClick)
             }
         }
     }
@@ -116,7 +118,7 @@ private fun ToolbarIconButton(
     onActionClick: (QuickLaunchAction) -> Unit
 ) {
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {
             PlainTooltip {
                 if (item.description != null) {

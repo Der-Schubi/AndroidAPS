@@ -81,7 +81,6 @@ import app.aaps.ui.compose.overview.chips.ChipsViewModel
 import app.aaps.ui.compose.overview.graphs.GraphViewModel
 import app.aaps.ui.compose.overview.statusLights.StatusViewModel
 import app.aaps.ui.compose.quickLaunch.QuickLaunchAction
-import app.aaps.ui.compose.quickLaunch.QuickLaunchToolbar
 import app.aaps.ui.compose.quickLaunch.ResolvedQuickLaunchItem
 import app.aaps.ui.compose.scenesSheet.ScenesBottomSheet
 import app.aaps.ui.compose.scenesSheet.ScenesViewModel
@@ -309,8 +308,6 @@ fun MainScreen(
             // WindowInsets.statusBars / navigationBars, which would be consumed
             // (returning zero height) if those Scaffold slots were populated.
             Scaffold { scaffoldPadding ->
-                val hasToolbar = quickLaunchItems.isNotEmpty()
-
                 // Content padding: in preview mode use only system bars;
                 // in normal mode add measured bar heights
                 // The top bar's height moves with it when it is switched off over the overview
@@ -417,7 +414,7 @@ fun MainScreen(
                             )
                         },
                         paddingValues = contentPadding,
-                        fabBottomOffset = if (hasToolbar && showChrome) 56.dp else 0.dp,
+                        fabBottomOffset = 0.dp,
                         // In preview mode the bottom bar lies over the content instead of above it, so the end of each
                         // column needs its height too. The height is kept once measured, so the columns do not move each
                         // time the bars show and hide.
@@ -570,14 +567,8 @@ fun MainScreen(
                                 showTreatmentSheet = true
                             },
                             masterOrPairedClient = masterOrPairedClient,
-                            onAutomationClick = {
-                                scenesViewModel.refreshState()
-                                showAutomationSheet = true
-                            },
-                            // Total drives nav-button visibility (button stays visible whenever
-                            // scenes/automation exist, even if currently un-activatable).
-                            // The scene card counts too: with no scene in the list, the sheet still starts the Ongoing one
-                            automationTotal = automationState.items.size + automationState.sceneItems.size + (if (automationState.sceneCard != null) 1 else 0),
+                            quickLaunchItems = quickLaunchItems,
+                            onQuickLaunchActionClick = onQuickLaunchActionClick,
                             pumpSetupPlugin = pumpSetupPlugin,
                             bgSetupPlugin = bgSetupPlugin,
                             bgQualityBadgeIcon = bgQualityBadgeIcon,
@@ -594,24 +585,6 @@ fun MainScreen(
                             modifier = Modifier.onSizeChanged {
                                 if (it.height > 0 && it.height != bottomBarHeightPx) bottomBarHeightPx = it.height
                             }
-                        )
-                    }
-
-                    // Quick launch toolbar overlay
-                    AnimatedVisibility(
-                        visible = hasToolbar && showChrome,
-                        enter = slideInVertically { it },
-                        exit = slideOutVertically { it },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(
-                                bottom = scaffoldPadding.calculateBottomPadding() +
-                                    with(density) { bottomBarHeightPx.toDp() } + 8.dp
-                            )
-                    ) {
-                        QuickLaunchToolbar(
-                            items = quickLaunchItems,
-                            onActionClick = onQuickLaunchActionClick,
                         )
                     }
                 }
